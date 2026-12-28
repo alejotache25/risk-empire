@@ -1,7 +1,19 @@
-import { defs } from "../../data/unitBuildingDefs";
-import { tech, ages } from "../../data/techTree";
+import { civs } from "../data/civs";
+import { footprint, upgrade } from "./ecs";
+import { defs } from "../data/unitBuildingDefs";
+import { tech, ages } from "../data/techTree";
 import { order, spawn, fx, type Entity, type World } from "./ecs";
 import { index, N, dist, point } from "./mapGen";
+export function fits(w: World, k: string, i: number, owner: number) {
+  return footprint(k, i).every(
+    (j) =>
+      w.grid[j] === 0 &&
+      Math.abs((i % 56) - (j % 56)) < 5 &&
+      (owner || w.fog[j] === 2) &&
+      !w.units.some((u) => index(u) === j) &&
+      !w.relics.includes(j),
+  );
+}
 export const catalog = { ...defs, ...tech };
 export function pop(w: World, p: number) {
   const a = w.units.filter((e) => e.owner === p);
@@ -20,6 +32,11 @@ export function choices(w: World, e: Entity) {
   return Object.keys(catalog).filter(
     (k) =>
       catalog[k].producer === e.type &&
+      (e.type !== "Castillo" || k === civs[s.civ].unit) &&
+      (k !== "Granja" ||
+        w.units.some(
+          (b) => b.type === "Molino" && b.owner === e.owner && b.progress === 1,
+        )) &&
       catalog[k].age <= s.age &&
       !s.tech.includes(k) &&
       (!tech[k] ||
@@ -37,7 +54,7 @@ export function buy(w: World, e: Entity, k: string, i = -1) {
     return false;
   if (defs[k]?.building) {
     if (
-      w.grid[i] !== 0 ||
+      !fits(w, k, i, e.owner) ||
       w.units.some((u) => index(u) === i) ||
       (!e.owner && w.fog[i] !== 2)
     )
@@ -54,13 +71,25 @@ export function buy(w: World, e: Entity, k: string, i = -1) {
   return true;
 }
 export function produce(w: World, e: Entity) {
-  if (e.type === "Granja" && e.progress === 1 && !w.nodes.has(index(e)))
-    w.nodes.set(index(e), { kind: 0, amount: 500 });
+  if (
+    e.type === "Granja" &&
+    e.progress === 1 &&
+    !w.nodes.has(index(e)) &&
+    (!e.sown || w.sides[e.owner].stock[1] >= 50)
+  ) {
+    if (e.sown) w.sides[e.owner].stock[1] -= 50;
+    e.sown = true;
+    w.nodes.set(index(e), {
+      kind: 0,
+      amount: w.sides[e.owner].tech.includes("Arado pesado") ? 350 : 250,
+    });
+  }
   const k = e.queue[0],
     s = w.sides[e.owner];
-  if (!k || ++e.timer < catalog[k].trainTime * 20) return;
+  if (!k || ++e.timer < catalog[k].trainTime * 60) return;
   if (tech[k]) {
     s.tech.push(k);
+    for (const u of w.units) if (u.owner === e.owner) upgrade(u, k);
     if (ages.includes(k)) {
       s.age++;
       fx(w, e, k, "age");
@@ -74,10 +103,12 @@ export function produce(w: World, e: Entity) {
   } else {
     const [n, max] = pop(w, e.owner);
     if (n >= max) return;
-    const i = [1, -1, N, -N, N + 1, -N - 1, N - 1, 1 - N]
+    const i = footprint(e.type, index(e))
+      .flatMap((t) => [1, -1, N, -N].map((d) => t - index(e) + d))
       .map((d) => d + index(e))
-      .find((i) => !w.grid[i] && dist(point(i), e) < 2 && i >= 0 && i < N * N);
+      .find((i) => !w.grid[i] && dist(point(i), e) < 5 && i >= 0 && i < N * N);
     if (i === undefined) return;
+    s.trained++;
     const u = spawn(w, k, e.owner, i);
     if (e.rally >= 0)
       order(

@@ -1,3 +1,4 @@
+import { Atlas, borders } from "./Coast";
 import { useState } from "react";
 import { Crown, Home, Shield, Swords, Dices } from "lucide-react";
 import {
@@ -106,7 +107,7 @@ export function MapScreen({
                       ? "Elige un dominio rival conectado"
                       : "Elige un destino aliado conectado"}
           </div>
-          <svg viewBox="0 0 1180 595">
+          <svg viewBox="0 -35 1180 630">
             <defs>
               <pattern
                 id="sea"
@@ -143,6 +144,7 @@ export function MapScreen({
                 strokeDasharray="6 7"
               />
             ))}
+            <Atlas />
             {lands.map(({ x, y, id: i, name, region }) => (
               <g
                 key={i}
@@ -153,27 +155,41 @@ export function MapScreen({
                 onClick={() => select(i)}
               >
                 {lands[i - 1]?.region !== region && (
-                  <text y="-52" x="60" fill="#ecc784" fontSize="17">
+                  <text y="-64" x="60" fill="#ecc784" fontSize="17">
                     {regions[region].toUpperCase()} +{bonus[region]}
                   </text>
                 )}
                 <path
-                  d="M0 -49L42 -24V24L0 49 -42 24V-24Z"
+                  d={borders[i]}
                   fill={color(i)}
-                  fillOpacity={a === i || b === i ? 0.8 : 0.31}
+                  fillOpacity={a === i || b === i ? 0.8 : 0.5}
                   stroke={
                     a === i || b === i
                       ? "white"
                       : eligible(i)
                         ? "#ffe28c"
-                        : color(i)
+                        : "#4b3826"
                   }
                   strokeWidth={eligible(i) || a === i ? 4 : 1.6}
                 />
-                <text y="-10" fill="white" fontSize="15">
+                <path d={borders[i]} fill="url(#hills)" />
+                <text
+                  y="-8"
+                  stroke="#2b170a"
+                  strokeWidth="3"
+                  paintOrder="stroke"
+                  fill="#fff4cd"
+                  fontSize="16"
+                >
                   {name}
                 </text>
-                <circle cy="13" r="15" fill="#101b27" stroke={color(i)} />
+                <circle
+                  cy="13"
+                  r="16"
+                  fill="#301f13"
+                  strokeWidth="3"
+                  stroke={color(i)}
+                />
                 <text y="19" fill="white" fontSize="17">
                   {z[i].count}
                 </text>

@@ -1,23 +1,23 @@
 import { expect, it } from "vitest";
-import { world, spawn, order } from "../engine/rts/ecs";
-import { step } from "../engine/rts/simulation";
-import { buy, pop } from "../engine/rts/production";
-import { reveal } from "../engine/rts/fogOfWar";
+import { world, spawn, order } from "../sim/ecs";
+import { step } from "../sim/simulation";
+import { buy, pop } from "../sim/production";
+import { reveal } from "../sim/fogOfWar";
 it("construye con dos trabajadores y repara con madera", () => {
   const w = world(6, 3);
   spawn(w, "Ciudad", 0, 456);
-  const a = spawn(w, "Aldeano", 0, 457),
-    b = spawn(w, "Aldeano", 0, 514);
+  const a = spawn(w, "Aldeano", 0, 459),
+    b = spawn(w, "Aldeano", 0, 515);
   reveal(w);
-  expect(buy(w, a, "Casa", 458)).toBe(true);
+  expect(buy(w, a, "Casa", 460)).toBe(true);
   const house = w.units.at(-1)!;
-  order(b, "BUILDING", 458, house.id);
-  for (let i = 0; i < 130; i++) step(w);
+  order(b, "BUILDING", 460, house.id);
+  for (let i = 0; i < 390; i++) step(w);
   expect(pop(w, 0)).toEqual([2, 10]);
   house.hp -= 20;
   const wood = w.sides[0].stock[1];
   order(a, "REPAIRING", 458, house.id);
-  for (let i = 0; i < 25; i++) step(w);
+  for (let i = 0; i < 75; i++) step(w);
   expect(house.hp).toBe(house.maxHp);
   expect(w.sides[0].stock[1]).toBeCloseTo(wood - 2);
 });

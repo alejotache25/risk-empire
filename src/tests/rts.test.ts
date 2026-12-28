@@ -1,9 +1,9 @@
 import { it, expect } from "vitest";
-import { world, order, spawn } from "../engine/rts/ecs";
-import { step, Clock } from "../engine/rts/simulation";
-import { path } from "../engine/rts/pathfinding";
-import { damage } from "../engine/rts/combat";
-import { buy } from "../engine/rts/production";
+import { world, order, spawn } from "../sim/ecs";
+import { step, Clock } from "../sim/simulation";
+import { path } from "../sim/pathfinding";
+import { damage } from "../sim/combat";
+import { buy } from "../sim/production";
 it("rodea roca y aproxima destino", () => {
   const grid = new Uint8Array(56 * 56);
   grid[1] = 1;
@@ -21,11 +21,11 @@ it("bonificaciones y armadura", () => {
 it("aldeano deposita y vuelve", () => {
   const w = world(0, 0);
   spawn(w, "Ciudad", 0, 456);
-  const e = spawn(w, "Aldeano", 0, 457);
+  const e = spawn(w, "Aldeano", 0, 454);
   expect(e.order).toBe("IDLE");
   order(e, "MOVING_TO_RESOURCE", 341);
   const modes = new Set<string>();
-  for (let i = 0; i < 240; i++) {
+  for (let i = 0; i < 720; i++) {
     step(w);
     modes.add(e.order);
   }
@@ -40,8 +40,8 @@ it("reloj y entrenamiento", () => {
   buy(w, e, "Aldeano");
   const clock = new Clock();
   clock.advance(8, 1, () => step(w));
-  expect(w.tick).toBe(2);
-  for (let i = 0; i < 79; i++) clock.advance(0.1, 1, () => step(w));
+  expect(w.tick).toBe(3);
+  for (let i = 0; i < 159; i++) clock.advance(0.1, 1, () => step(w));
   expect(w.units).toHaveLength(2);
   expect(w.fog[456]).toBe(2);
 });

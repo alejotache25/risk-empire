@@ -5,7 +5,7 @@ export function reveal(w: World) {
     if (f) w.fog[i] = 1;
   });
   for (const e of w.units)
-    if (!e.owner) {
+    if (!e.owner && !e.inside) {
       const r = e.lineOfSight;
       for (
         let y = Math.max(0, Math.ceil(e.y - r));

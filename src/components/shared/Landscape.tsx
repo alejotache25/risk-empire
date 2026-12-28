@@ -39,6 +39,19 @@ export function Landscape() {
             stitchTiles="stitch"
           />
         </filter>
+        <pattern
+          id="masonry"
+          patternUnits="userSpaceOnUse"
+          width="22"
+          height="10"
+        >
+          <path
+            d="M0 0H22M0 5H22M6 0V5M17 5V10"
+            stroke="#050d19"
+            opacity=".4"
+            strokeWidth=".7"
+          />
+        </pattern>
         <path
           id="pine"
           d="M0 0L-4 20 -2 19 -8 32 -4 31 -11 47 -6 46 -15 60 15 60 6 46 11 47 4 31 8 32 2 19 4 20Z"
@@ -147,9 +160,11 @@ export function Landscape() {
           <path
             d={"M0 " + -b * 1.7 + "q-25 -10 -57 8l15 3 -10 9q27 -10 52 -2"}
             fill="#ac3f2a"
+            className="pennant"
           />
           <rect x={-b / 2} width={b} height={h} fill="#293141" />
           <rect x={-b / 2} width={b * 0.32} height={h} fill="#9a7061" />
+          <rect x={-b / 2} width={b} height={h} fill="url(#masonry)" />
           <path
             d={"M" + -b * 0.65 + " 0L0 " + -b * 1.26 + " " + b * 0.65 + " 0Z"}
             fill="#1b2537"
@@ -158,6 +173,15 @@ export function Landscape() {
             d={"M" + -b * 0.65 + " 0L0 " + -b * 1.26 + " " + -b * 0.23 + " 0Z"}
             fill="#884639"
           />
+          {range(12).map((j) => (
+            <path
+              key={j}
+              d={"M0 " + -b * 1.26 + "L" + b * (j - 6) * 0.1 + " 0"}
+              stroke="#f6b974"
+              strokeOpacity=".18"
+              strokeWidth=".8"
+            />
+          ))}
           {range(Math.floor(h / 39)).map((j) => (
             <g key={j} transform={"translate(0 " + j * 39 + ")"}>
               <rect x={-b * 0.56} width={b * 1.12} height="5" fill="#172233" />
@@ -176,6 +200,30 @@ export function Landscape() {
           ))}
         </g>
       ))}
+      <g fill="#263041">
+        {range(45).map((i) => (
+          <g
+            key={i}
+            transform={
+              "translate(" +
+              (976 + i * 8) +
+              " " +
+              (492 + Math.sin(i * 0.16) * 16) +
+              ")"
+            }
+          >
+            <rect width="9" height="34" />
+            <rect width="6" y="-8" height="9" />
+            <rect
+              width="2"
+              x="3"
+              y="9"
+              height="8"
+              fill={i % 4 ? "#111522" : "#efae52"}
+            />
+          </g>
+        ))}
+      </g>
       {range(3).map((j) => (
         <g key={j} fill={["#1b3040", "#101f2e", "#091422"][j]}>
           {range(175).map((i) => {

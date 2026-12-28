@@ -1,4 +1,5 @@
-export const ages = ["Oscura", "Feudal", "Castillos", "Imperial"];
+export { ages } from "./ages";
+import { upgrades } from "./techs";
 export const tech: Record<
   string,
   { producer: string; age: number; cost: number[]; trainTime: number }
@@ -10,7 +11,7 @@ export const tech: Record<
     "Forja",
     "Malla",
     "Carretilla",
-    "Muralla",
+    "Bastiones",
     "Cultivo",
     "Élite",
   ].map((name, i) => [
@@ -33,3 +34,5 @@ export const tech: Record<
     },
   ]),
 );
+for (const [name, producer, age, cost] of upgrades)
+  tech[name] = { producer, age, cost, trainTime: 12 };

@@ -1,5 +1,11 @@
 import { N, point, dist } from "./mapGen";
-export function path(grid: Uint8Array, start: number, goal: number) {
+export function path(
+  grid: Uint8Array,
+  start: number,
+  goal: number,
+  gates: number[] = [],
+  radius = 0,
+) {
   const heap: { i: number; f: number }[] = [],
     cost = new Float64Array(grid.length).fill(Infinity),
     prev = new Int32Array(grid.length).fill(-1);
@@ -39,10 +45,10 @@ export function path(grid: Uint8Array, start: number, goal: number) {
       best = i;
       d = delta;
     }
-    if (!d || (grid[goal] && d === 1)) break;
+    if (!d || (grid[goal] && d <= 1 + radius)) break;
     for (const j of [i - N, i + N, i - 1, i + 1])
       if (
-        grid[j] === 0 &&
+        (grid[j] === 0 || gates.includes(j)) &&
         Math.abs((j % N) - p.x) <= 1 &&
         cost[j] > cost[i] + 1
       ) {

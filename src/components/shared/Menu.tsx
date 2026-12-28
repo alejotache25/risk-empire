@@ -1,13 +1,10 @@
+import { Story, Setup } from "../../ui/Screens";
+import { Options } from "../../ui/Options";
+import { SaveManager } from "../../core/SaveManager";
+import { type Settings } from "../../data/maps";
+import { Settings2, Castle, FolderOpen } from "lucide-react";
 import { useState } from "react";
-import {
-  Swords,
-  BookOpen,
-  ChevronRight,
-  RotateCcw,
-  Crown,
-  X,
-  Shield,
-} from "lucide-react";
+import { Swords, BookOpen, ChevronRight, Crown, X, Shield } from "lucide-react";
 import { create, type Game } from "../../engine/risk";
 import { Landscape } from "./Landscape";
 export const colors = [
@@ -51,15 +48,17 @@ export function Guide() {
         próxima batalla.
       </p>
       <p>
-        En la arena destruye la ciudad enemiga al sureste. Selecciona con clic o
+        En la arena destruye la ciudad enemiga al sur. Selecciona con clic o
         arrastre y ordena con clic derecho. Envía aldeanos a recolectar o
         construir. Crea casas para aumentar la población.
       </p>
       <p>
         WASD o flechas para mover la cámara, rueda para zoom, H para volver.
         Pulsa A y haz clic para avanzar atacando, S para detener, punto para
-        buscar aldeanos y espacio para pausar. Ctrl + número guarda un grupo. El
-        número lo recupera.
+        buscar aldeanos y P para pausar. Espacio lleva a la última alerta. Ctrl
+        + número guarda un grupo. El número lo recupera. Shift suma o quita
+        unidades. F9 alterna las rutas y el rendimiento. Usa el molino para
+        habilitar granjas y el monasterio para guardar reliquias con un monje.
       </p>
     </>
   );
@@ -67,7 +66,11 @@ export function Guide() {
 export function Menu({
   saved,
   open,
+  play,
+  load,
 }: {
+  play: (v: Settings) => void;
+  load: () => void;
   saved?: Game;
   open: (g: Game) => void;
 }) {
@@ -91,18 +94,26 @@ export function Menu({
         </h1>
         <div className="tag">ESTRATEGIA &nbsp; • &nbsp; CONQUISTA</div>
         <div className="actions">
-          <button className="gold" onClick={() => set("setup")}>
+          <button className="gold" onClick={() => set("story")}>
             <Swords />
-            Nueva campaña
+            Campaña
             <ChevronRight />
           </button>
-          {saved && saved.winner < 0 && (
-            <button onClick={() => open(saved)}>
-              <RotateCcw />
-              Continuar · Ronda {saved.round}
-              <ChevronRight />
-            </button>
-          )}
+          <button onClick={() => set("quick")}>
+            <Castle />
+            Escaramuza
+            <ChevronRight />
+          </button>
+          <button onClick={() => set("load")}>
+            <FolderOpen />
+            Cargar partida
+            <ChevronRight />
+          </button>
+          <button onClick={() => set("options")}>
+            <Settings2 />
+            Opciones
+            <ChevronRight />
+          </button>
           <button onClick={() => set("help")}>
             <BookOpen />
             Cómo jugar
@@ -119,11 +130,34 @@ export function Menu({
             <button className="close" onClick={() => set("")}>
               <X />
             </button>
-            {panel === "help" ? (
+            {panel === "story" ? (
+              <Story next={() => set("setup")} />
+            ) : panel === "options" ? (
+              <Options />
+            ) : panel === "quick" ? (
+              <Setup play={play} />
+            ) : panel === "load" ? (
+              <>
+                <h2>Cargar partida</h2>
+                <div className="menuList">
+                  {SaveManager.exists() && (
+                    <button onClick={load}>Continuar batalla</button>
+                  )}
+                  {saved && saved.winner < 0 && (
+                    <button onClick={() => open(saved)}>
+                      Continuar · Ronda {saved.round}
+                    </button>
+                  )}
+                  {!SaveManager.exists() && !saved && (
+                    <p>Aún no tienes partidas guardadas.</p>
+                  )}
+                </div>
+              </>
+            ) : panel === "help" ? (
               <Guide />
             ) : (
               <>
-                <h2>Nueva campaña</h2>
+                <h2>Campaña</h2>
                 <label>
                   Victoria
                   <select

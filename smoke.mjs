@@ -17,7 +17,8 @@ try {
   const click = (s) => p.getByText(s, { exact: true }).first().click();
   await p.waitForSelector("h1");
   await p.screenshot({ path: "menu.png" });
-  await click("Nueva campaña");
+  await click("Campaña");
+  await click("Reunir el consejo");
   await click("Iniciar campaña");
   const state = () =>
     p.evaluate(() => JSON.parse(localStorage.getItem("bruma-campaign-v1")));
@@ -36,17 +37,20 @@ try {
   await click("Batalla táctica");
   await p.waitForTimeout(800);
   await p.screenshot({ path: "battle.png" });
-  await p.keyboard.press("Space");
+  await p.keyboard.press("p");
   await p.waitForTimeout(350);
-  await click("Reanudar");
+  await p.keyboard.press("p");
   await p.keyboard.press("Period");
   await p.waitForTimeout(250);
   await p
     .locator(".field")
     .click({ button: "right", position: { x: 520, y: 180 } });
+  await click("Menú");
   await click("Retirada");
+  await click("Continuar");
   await click("Terminar turno");
   await p.reload();
+  await click("Cargar partida");
   await p.getByText(/Continuar/).click();
   await p.waitForSelector(".atlas");
   console.log("Smoke OK");

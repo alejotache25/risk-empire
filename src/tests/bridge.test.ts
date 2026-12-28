@@ -1,17 +1,17 @@
 import { it, expect } from "vitest";
 import { create } from "../engine/risk";
 import { enter, leave } from "../engine/bridge";
-import { ai } from "../engine/rts/aiRts";
-import { step } from "../engine/rts/simulation";
+import { ai } from "../sim/aiRts";
+import { step } from "../sim/simulation";
 import { strategic } from "../engine/aiStrategic";
 it("batalla y retorno", () => {
   const g = create([0, 1]);
   g.zones[0] = { owner: 0, count: 4 };
   g.zones[1] = { owner: 1, count: 2 };
   const w = enter(g, 1, 3);
-  for (let i = 0; i < 600; i++) {
+  for (let i = 0; i < 1800; i++) {
     step(w);
-    if (i % 10 === 0) ai(w);
+    if (i % 30 === 0) ai(w);
   }
   expect(w.units.some((u) => u.type === "Cuartel")).toBe(true);
   leave(g, w, 0, 1, 3, 0);

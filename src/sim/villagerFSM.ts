@@ -1,4 +1,5 @@
-import { fx, order, type Entity, type World } from "./ecs";
+import { civs } from "../data/civs";
+import { reach, fx, order, type Entity, type World } from "./ecs";
 import { dist, index, point } from "./mapGen";
 import { move } from "./steering";
 export function work(w: World, e: Entity) {
@@ -7,26 +8,27 @@ export function work(w: World, e: Entity) {
   if (e.order === "BUILDING" || e.order === "REPAIRING") {
     const b = w.units.find((b) => b.id === e.target);
     if (!b || (b.hp >= b.maxHp && b.progress === 1)) return order(e, "IDLE");
-    if (dist(e, b) > 1.55) {
+    if (reach(e, b) > 1.55) {
       move(w, e, index(b));
       return;
     }
     if (b.progress < 1) {
       const n = w.units.filter(
         (u) =>
-          u.target === b.id && u.order === "BUILDING" && dist(u, b) <= 1.55,
+          u.target === b.id && u.order === "BUILDING" && reach(u, b) <= 1.55,
       ).length;
       const step = Math.min(
         1 - b.progress,
-        1 / (160 * Math.sqrt(Math.max(1, n))),
+        1 / (480 * Math.sqrt(Math.max(1, n))),
       );
       b.progress += step;
       b.hp = Math.min(b.maxHp, b.hp + step * b.maxHp);
-    } else if (side.stock[1] >= 0.1) {
+    } else if (w.tick % 3 !== 0) return;
+    else if (side.stock[1] >= 0.1) {
       b.hp = Math.min(b.maxHp, b.hp + 1);
       side.stock[1] -= 0.1;
     } else order(e, "IDLE");
-    if (w.tick % 16 === 0) fx(w, b, "", "pick");
+    if (w.tick % 48 === 0) fx(w, b, "", "pick");
     return;
   }
   if (e.order === "RETURNING_TO_DROPOFF") {
@@ -36,17 +38,25 @@ export function work(w: World, e: Entity) {
           b.owner === e.owner &&
           b.progress === 1 &&
           (b.type === "Ciudad" ||
+            (e.kind === 0 && b.type === "Molino") ||
             (e.kind === 1 && b.type === "Aserradero") ||
             (e.kind >= 2 && b.type === "Mina")),
       ),
     );
     if (!b) return order(e, "IDLE");
-    if (dist(e, b) > 1.6) {
+    if (reach(e, b) > 1.6) {
       move(w, e, index(b));
       return;
     }
+    if (civs[side.civ].resource === e.kind) e.load = Math.round(e.load * 1.2);
+    side.collected[e.kind] += e.load;
     side.stock[e.kind] += e.load;
-    fx(w, e, "+" + e.load, "coin");
+    fx(
+      w,
+      e,
+      "+" + e.load + " " + ["comida", "madera", "oro", "piedra"][e.kind],
+      "coin",
+    );
     e.load = 0;
     return order(e, "MOVING_TO_RESOURCE", e.resource);
   }
@@ -65,16 +75,28 @@ export function work(w: World, e: Entity) {
   }
   if (e.load && e.kind !== node.kind) return order(e, "RETURNING_TO_DROPOFF");
   e.kind = node.kind;
-  if (dist(e, point(e.resource)) > 1.55) {
+  const farm = w.units.find(
+    (b) => b.type === "Granja" && index(b) === e.resource,
+  );
+  if ((farm ? reach(e, farm) : dist(e, point(e.resource))) > 1.55) {
     move(w, e, e.resource);
     return;
   }
   e.order = "GATHERING";
-  if (w.tick % (side.tech.includes("Cultivo") ? 5 : 8) === 0) {
+  if (
+    w.tick %
+      (side.tech.includes(
+        ["Cultivo", "Hacha doble", "Minería de oro", "Cantería"][e.kind],
+      )
+        ? 15
+        : 24) ===
+    0
+  ) {
     e.load++;
     node.amount--;
     if (e.load % 3 === 0) fx(w, e, "", e.kind === 1 ? "wood" : "pick");
     if (!node.amount) {
+      if (e.kind === 1) w.stumps.set(e.resource, w.tick);
       w.nodes.delete(e.resource);
       if (w.grid[e.resource] === 3) w.grid[e.resource] = 0;
     }

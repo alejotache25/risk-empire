@@ -49,10 +49,15 @@ function define(
     armorClasses: [cls],
     bonusDamage,
     trainTime,
-    lineOfSight: Math.max(7, range + 2),
+    lineOfSight: type === "Ciudad" ? 12 : Math.max(7, range + 2),
     building: !speed,
   };
 }
+import { extraBuildings } from "./buildings";
+import { extraUnits } from "./units";
+for (const [name, age, cost, hp] of extraBuildings)
+  define(name, "Aldeano", age, cost, hp);
+for (const u of extraUnits) define(...u);
 define("Ciudad", "", 0, [], 850, 9, 7);
 define("Aldeano", "Ciudad", 0, [50], 32, 3, 1.4, 2.6, "civil");
 define("Milicia", "Cuartel", 0, [45], 47, 6, 1.4, 2.5, "infantería");
@@ -125,7 +130,7 @@ for (const [i, t] of ["Explorador", "Caballero", "Paladín"].entries())
   );
 define(
   "Ariete",
-  "Fuerte",
+  "Taller",
   2,
   [0, 120, 60],
   160,
@@ -140,7 +145,7 @@ define(
 );
 define(
   "Lanzapiedras",
-  "Fuerte",
+  "Taller",
   3,
   [0, 200, 150],
   120,
@@ -171,4 +176,4 @@ for (const t of [
     t === "Casa" ? 180 : 300,
   );
 define("Torre", "Aldeano", 1, [0, 60, 0, 90], 400, 10, 8);
-define("Fuerte", "Aldeano", 2, [0, 150, 0, 200], 700, 14, 9);
+define("Castillo", "Aldeano", 2, [0, 150, 0, 200], 700, 14, 9);
