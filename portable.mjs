@@ -13,4 +13,4 @@ const standalone = html
       js.replaceAll("</script", "<\\/script") +
       "</script></body>",
   );
-writeFileSync("dist/Imperios-de-Bruma.html", standalone);
+writeFileSync("dist/Reinos-de-Ceniza.html", standalone);

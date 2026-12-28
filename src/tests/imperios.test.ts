@@ -50,8 +50,8 @@ it("altura y balística", () => {
   const w = world(0, 0),
     a = spawn(w, "Arquero", 0, 456),
     b = spawn(w, "Milicia", 1, 459);
-  expect(damage(a, b, [], [], 1)).toBe(8);
-  expect(damage(a, b, [], [], -1)).toBe(5);
+  expect(damage(a, b, [], [], 1)).toBe(5);
+  expect(damage(a, b, [], [], -1)).toBe(3);
   w.fog.fill(2);
   order(a, "ATTACK", 459, b.id);
   fight(w, a);
@@ -70,7 +70,7 @@ it("altura y balística", () => {
 it("mercado, formaciones y unidades propias de cada civilización", () => {
   const w = world(3, 1),
     castle = spawn(w, "Castillo", 0, 456);
-  w.sides[0].age = 2;
+  w.sides[0].age = 3;
   for (let i = 0; i < 3; i++) {
     w.sides[0].civ = i;
     expect(choices(w, castle)).toEqual([civs[i].unit]);

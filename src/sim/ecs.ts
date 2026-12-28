@@ -1,7 +1,7 @@
 import { defs } from "../data/unitBuildingDefs";
 import { generate, index, point, type Point } from "./mapGen";
 import { sizes } from "../data/buildings";
-import { civs } from "../data/civs";
+
 export type Order =
   | "HUNT"
   | "RELIC"
@@ -24,6 +24,8 @@ function entity(id: number, type: string, owner: number, p: Point) {
     ...p,
     id,
     owner,
+    planned: [] as { mode: Order; goal: number; target: number }[],
+    anchor: -1,
     hp: d.maxHp,
     px: p.x,
     py: p.y,
@@ -61,7 +63,23 @@ export function world(id: number, biome: number, cap = 80, size = 56) {
     ...map,
     grid,
     cap,
+    starts: [map.base, 3135 - map.base],
     tick: 0,
+    mission: 0,
+    ally: 0,
+    stage: 0,
+    mark: 1596,
+    protect: 0,
+    wave: 0,
+    storm: false,
+    tribute: false,
+    objective: 0,
+    reason: "",
+    commands: [] as import("./commands").Command[],
+    cursor: 0,
+    feedback: "",
+    feedbackId: 0,
+    corpses: [] as { unit: Entity; tick: number }[],
     difficulty: 1,
     prices: [100, 100, 100, 100],
     alert: -1000,
@@ -88,6 +106,11 @@ export function world(id: number, biome: number, cap = 80, size = 56) {
     sides: [0, 1].map((civ) => ({
       civ,
       collected: [0, 0, 0, 0],
+      ageTimes: [0],
+      losses: {} as Record<string, number>,
+      eliminated: false,
+      beacon: 0,
+      explored: new Uint8Array(grid.length),
       trained: 0,
       kills: 0,
       relics: 0,
@@ -117,7 +140,20 @@ export function spawn(w: World, type: string, owner: number, i: number) {
     e.hp = e.maxHp = Math.round(e.maxHp * 1.25);
   w.units.push(e);
   if (e.building) for (const t of footprint(type, i)) w.grid[t] = 4;
-  if (civs[w.sides[owner].civ].arm === e.armorClasses[0]) e.attack += 2;
+  const civ = w.sides[owner].civ;
+  if (civ === 0 && e.armorClasses.includes("infantería"))
+    e.hp = e.maxHp = Math.round(e.maxHp * 1.15);
+  if (civ === 0 && type === "Torre") {
+    e.range += 2;
+    e.lineOfSight += 2;
+  }
+  if (civ === 1 && type === "Explorador") e.lineOfSight += 4;
+  if (civ === 1 && e.armorClasses.includes("caballería")) e.speed *= 1.15;
+  if (civ === 2 && e.armorClasses.includes("asedio"))
+    e.hp = e.maxHp = Math.round(e.maxHp * 1.2);
+  if (type === "Mara Vey") e.lineOfSight = 11;
+  if (type === "Rompefuegos") e.pierceArmor += 5;
+  if (owner && w.difficulty === 3) e.hp = e.maxHp = Math.round(e.hp * 1.15);
   for (const k of w.sides[owner].tech) upgrade(e, k);
   return e;
 }

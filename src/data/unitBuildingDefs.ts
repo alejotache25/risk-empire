@@ -1,9 +1,12 @@
-export const resources = ["Comida", "Madera", "Oro", "Piedra"];
+export const resources = ["Grano", "Madera", "Ámbar", "Piedra rúnica"];
 export type Cost = number[];
 export const defs: Record<
   string,
   {
     type: string;
+    cooldown: number;
+    role: string;
+    counter: string;
     producer: string;
     age: number;
     cost: Cost;
@@ -35,7 +38,32 @@ function define(
   pierceArmor = 2,
   trainTime = 8,
 ) {
+  const spear = ["Lancero", "Piquero", "Alabardero"].includes(type);
+  const [role, counter] = spear
+    ? ["Frena caballería", "Arqueros"]
+    : cls === "caballería"
+      ? ["Incursiones", "Piqueros"]
+      : cls === "asedio"
+        ? ["Demolición", "Caballería"]
+        : type === "Hostigador"
+          ? ["Caza arqueros", "Caballería"]
+          : cls === "arquero"
+            ? ["Hostiga infantería", "Caballería"]
+            : cls === "infantería"
+              ? ["Primera línea", "Arqueros"]
+              : speed
+                ? ["Apoyo", "Incursiones"]
+                : ["Edificio", "Asedio"];
   defs[type] = {
+    role,
+    counter,
+    cooldown: ["Onagro", "Catapulta", "Lanzapiedras"].includes(type)
+      ? 188
+      : type === "Monje"
+        ? 1200
+        : range > 3
+          ? 87
+          : 60,
     type,
     producer,
     age,
@@ -49,7 +77,14 @@ function define(
     armorClasses: [cls],
     bonusDamage,
     trainTime,
-    lineOfSight: type === "Ciudad" ? 12 : Math.max(7, range + 2),
+    lineOfSight:
+      type === "Ciudad"
+        ? 7
+        : type === "Explorador"
+          ? 9
+          : type === "Aldeano"
+            ? 4
+            : Math.max(5, range + 2),
     building: !speed,
   };
 }
@@ -172,8 +207,9 @@ for (const t of [
     t,
     "Aldeano",
     +["Galería", "Establo", "Herrería"].includes(t),
-    [0, t === "Casa" ? 30 : t === "Granja" ? 50 : 100],
+    [0, t === "Casa" ? 30 : t === "Granja" ? 60 : 100],
     t === "Casa" ? 180 : 300,
   );
+define("Faro eterno", "Aldeano", 3, [600, 800, 700, 600], 2200);
 define("Torre", "Aldeano", 1, [0, 60, 0, 90], 400, 10, 8);
 define("Castillo", "Aldeano", 2, [0, 150, 0, 200], 700, 14, 9);

@@ -1,5 +1,5 @@
 import { sizes } from "../data/buildings";
-import { civs } from "../data/civs";
+import { colors } from "../data/civs";
 import { point, index, type Point } from "../sim/mapGen";
 import { visible, type World, type Entity } from "../sim/ecs";
 import { Camera, project } from "./Camera";
@@ -41,6 +41,7 @@ export function render(
   g.save();
   g.translate(c.width / 2, c.height / 2);
   g.scale(c.zoom, c.zoom);
+  g.imageSmoothingEnabled = false;
   g.translate(-c.x, -c.y);
   const text = (s: string, x: number, y: number) => {
     g.font = "bold 14px Georgia";
@@ -76,13 +77,14 @@ export function render(
     const f = n
       ? 0
       : e
-        ? Math.floor(time * (moving ? 10 : 6)) % 4
+        ? Math.floor(time * (moving ? 12 : 8)) %
+          (action === "walk" ? 8 : action === "idle" ? 4 : 6)
         : k === "Pino" || k === "Roble"
           ? index(p) % 7
           : ["Oveja", "Ciervo", "Jabalí"].includes(k)
             ? Math.floor(time * 3) % 4
             : 0;
-    const color = e ? civs[w.sides[e.owner].civ].color : "";
+    const color = e ? colors[e.owner] : "";
     const selected = e && c.selection.includes(e.id);
     const img = art.sprite(
       k,
@@ -92,18 +94,7 @@ export function render(
       e?.face,
       action,
     );
-    g.save();
-    g.translate(x, y);
-    g.transform(1, 0, -0.68, -0.35, 0, 0);
-    g.globalAlpha = 0.32;
-    g.drawImage(
-      art.shadow(img),
-      -img.width / 3,
-      (-img.height * 0.74) / 1.5,
-      img.width / 1.5,
-      img.height / 1.5,
-    );
-    g.restore();
+
     oval("#22180850", x, y, r, r * 0.44);
     if (selected) {
       g.beginPath();
@@ -123,7 +114,8 @@ export function render(
             line("#49301a", 3, i, 5, i, -55);
           for (let j = 0; j < 3; j++)
             line("#c09556", 4, -r * 0.6, -j * 21, r * 0.6, -j * 21);
-          g.globalAlpha = e.progress < 0.5 ? 0.15 : 0.65;
+          g.globalAlpha =
+            e.progress < 0.25 ? 0.05 : e.progress < 0.66 ? 0.42 : 0.8;
         }
         if (e && w.tick - e.hit < 6) g.filter = "brightness(220%)";
         if (
@@ -200,18 +192,19 @@ export function render(
                   5 + u * 9,
                 );
               }
-            if (e.hp < e.maxHp * 0.5) {
+            if (e.hp < e.maxHp * 0.66) {
               line("#291a0b", 3, -18, -32, -8, -21, -15, -14, -5, -2);
-              for (let j = 0; j < 14; j++) {
-                const v = (time * 1.7 + j * 0.31) % 1;
-                oval(
-                  j % 2 ? "#ffb22acc" : "#b6360ad9",
-                  Math.sin(j * 19) * 19,
-                  -v * 42 - 8,
-                  6 * (1 - v),
-                  14 * (1 - v),
-                );
-              }
+              if (e.hp < e.maxHp * 0.33)
+                for (let j = 0; j < 14; j++) {
+                  const v = (time * 1.7 + j * 0.31) % 1;
+                  oval(
+                    j % 2 ? "#ffb22acc" : "#b6360ad9",
+                    Math.sin(j * 19) * 19,
+                    -v * 42 - 8,
+                    6 * (1 - v),
+                    14 * (1 - v),
+                  );
+                }
             }
           }
           if (moving || action === "gather")
@@ -283,6 +276,38 @@ export function render(
         e,
       );
   for (const [i, e] of w.memory) if (w.fog[i] === 1) add(e, e.type, e, true);
+  for (const { unit: e, tick } of w.corpses) {
+    const p = project(w, e);
+    if (!on(p) || w.fog[index(e)] !== 2) continue;
+    g.save();
+    g.globalAlpha = Math.max(
+      0,
+      1 - (w.tick - tick) / (e.building ? 1200 : 600),
+    );
+    g.translate(p.x, p.y);
+    if (e.building) {
+      oval("#352214ba", 0, 0, 43, 21);
+      for (let j = 0; j < 18; j++)
+        rect(
+          j % 2 ? "#6b5946" : "#362416",
+          Math.cos(j * 3) * 38,
+          Math.sin(j * 5) * 17,
+          9,
+          6,
+        );
+    } else {
+      const img = art.sprite(e.type, colors[e.owner], 0, 0, e.face, "idle");
+      g.rotate((Math.min(5, Math.floor((w.tick - tick) / 7)) * Math.PI) / 10);
+      g.drawImage(
+        img,
+        -img.width / 3,
+        (-img.height * 0.74) / 1.5,
+        img.width / 1.5,
+        img.height / 1.5,
+      );
+    }
+    g.restore();
+  }
   layers.sort((a, b) => a.z - b.z).forEach((l) => l.draw());
   for (const shot of w.shots) {
     const a = project(w, shot),
@@ -306,14 +331,9 @@ export function render(
       const p = project(w, f),
         a = (w.tick - f.tick) / 60;
       g.globalAlpha = 1 - a;
-      if (f.label) text(f.label, p.x, p.y - 48 - 42 * a);
-      if (f.sound === "dead") {
-        g.save();
-        g.translate(p.x, p.y);
-        g.rotate(a * 1.57);
-        rect("#582c1b", -6, -31, 12, 33);
-        g.restore();
-      }
+      if (f.label && !/^[+−]/.test(f.label))
+        text(f.label, p.x, p.y - 48 - 42 * a);
+
       if (["hit", "collapse", "pick", "wood"].includes(f.sound))
         for (let j = 0; j < 9; j++)
           rect(
@@ -378,6 +398,17 @@ export function render(
     }
   }
   g.restore();
+  if (w.storm) {
+    rect("#81746a48", 0, 0, c.width, c.height);
+    for (let j = 0; j < 250; j++)
+      rect(
+        "#ddd4cba8",
+        (j * 67 + w.tick * 3) % c.width,
+        (j * 117 + w.tick) % c.height,
+        6,
+        2,
+      );
+  }
   if (c.weather) {
     for (let j = 0; j < 55; j++)
       oval(

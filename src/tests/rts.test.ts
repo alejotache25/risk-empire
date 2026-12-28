@@ -40,8 +40,8 @@ it("reloj y entrenamiento", () => {
   buy(w, e, "Aldeano");
   const clock = new Clock();
   clock.advance(8, 1, () => step(w));
-  expect(w.tick).toBe(3);
-  for (let i = 0; i < 159; i++) clock.advance(0.1, 1, () => step(w));
+  expect(w.tick).toBe(1);
+  for (let i = 0; i < 479; i++) clock.advance(0.1, 1, () => step(w));
   expect(w.units).toHaveLength(2);
   expect(w.fog[456]).toBe(2);
 });

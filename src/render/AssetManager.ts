@@ -74,7 +74,7 @@ export class AssetManager {
         h = sheet.height / 8;
       g.drawImage(
         sheet,
-        frame * w,
+        (frame % 4) * w,
         ((face + 8) % 8) * h,
         w,
         h,
@@ -107,7 +107,14 @@ function architecture(
     shadow = "#2c2019",
     stone = age > 0 ? "#b4a58b" : "#c29155",
     light = age > 0 ? "#e2d3b0" : "#e3b671",
-    roof = ["#b78237", "#a04829", "#475567", "#334454"][age];
+    roof =
+      age === 0
+        ? "#b78237"
+        : color === "#2876ed"
+          ? "#375f8f"
+          : color === "#35aa35"
+            ? "#53602a"
+            : "#a65029";
   function block(
     x: number,
     y: number,
@@ -237,6 +244,13 @@ function architecture(
       poly(light, i, i * 0.5 - 36, i + 7, i * 0.5 - 36, i + 3, i * 0.5 - 43);
     }
     line(timber, 6, -26, -44, 33, -16);
+    return;
+  }
+  if (k === "Faro eterno") {
+    for (let i = 0; i < 4; i++)
+      block(0, 36 - i * 38, 126 - i * 29, 42, 22, true);
+    oval("#ffd755", 0, -149, 21, 32);
+    oval("#fff4b0", 0, -169, 10, 39);
     return;
   }
   if (k === "Ciudad" || k === "Castillo") {
@@ -412,7 +426,7 @@ function person(
     a = (face * Math.PI) / 4 + Math.PI / 4,
     dx = Math.cos(a),
     dy = Math.sin(a),
-    swing = Math.sin(f * 1.57),
+    swing = Math.sin((f * Math.PI) / (action === "walk" ? 4 : 3)),
     step = action === "walk" ? swing * 5 : 0,
     skin = "#ecad73",
     iron = "#c6c6b7",
@@ -423,7 +437,10 @@ function person(
       oval(dark, x, -7, 9, 9);
       oval("#af7742", x, -7, 6, 6);
     }
-    if (k === "Ariete") poly("#a58153", -25, -19, 0, -37, 24, -19);
+    if (k === "Cañón de Ámbar") {
+      oval("#ffbd34", 0, -29, 14, 16);
+      oval("#fff6b8", -3, -31, 7, 8);
+    } else if (k === "Ariete") poly("#a58153", -25, -19, 0, -37, 24, -19);
     else line("#432817", 6, -6, -16, 14 + swing * 6, -51);
     rect(color, -20, -21, 40, 4);
     return;
@@ -453,6 +470,7 @@ function person(
   oval(skin, dx * 2, -35 + dy, 5, 6);
   oval(worker ? "#b47429" : age > 1 ? "#e6ca77" : iron, 0, -39, 7, 5);
   if (worker) {
+    rect(color, -7, -31, 14, 4);
     oval("#edbe5a", 0, -38, 10, 2);
     line("#955c23", 2, -5, -41, 5, -41);
   } else {

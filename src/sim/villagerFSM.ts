@@ -1,4 +1,3 @@
-import { civs } from "../data/civs";
 import { reach, fx, order, type Entity, type World } from "./ecs";
 import { dist, index, point } from "./mapGen";
 import { move } from "./steering";
@@ -19,7 +18,8 @@ export function work(w: World, e: Entity) {
       ).length;
       const step = Math.min(
         1 - b.progress,
-        1 / (480 * Math.sqrt(Math.max(1, n))),
+        1 /
+          ((b.type === "Faro eterno" ? 5400 : 480) * Math.sqrt(Math.max(1, n))),
       );
       b.progress += step;
       b.hp = Math.min(b.maxHp, b.hp + step * b.maxHp);
@@ -48,15 +48,12 @@ export function work(w: World, e: Entity) {
       move(w, e, index(b));
       return;
     }
-    if (civs[side.civ].resource === e.kind) e.load = Math.round(e.load * 1.2);
+    if (side.civ === 1 && e.kind === 1) e.load = Math.round(e.load * 1.1);
+    if (side.civ === 2 && e.kind === 3) e.load = Math.round(e.load * 1.15);
+    if (e.owner && w.difficulty >= 2) e.load = Math.round(e.load * 1.15);
     side.collected[e.kind] += e.load;
     side.stock[e.kind] += e.load;
-    fx(
-      w,
-      e,
-      "+" + e.load + " " + ["comida", "madera", "oro", "piedra"][e.kind],
-      "coin",
-    );
+    fx(w, e, "", "coin");
     e.load = 0;
     return order(e, "MOVING_TO_RESOURCE", e.resource);
   }
@@ -85,11 +82,14 @@ export function work(w: World, e: Entity) {
   e.order = "GATHERING";
   if (
     w.tick %
-      (side.tech.includes(
-        ["Cultivo", "Hacha doble", "Minería de oro", "Cantería"][e.kind],
-      )
-        ? 15
-        : 24) ===
+      Math.round(
+        (farm || node.meat ? 16 : [24, 26, 32, 36][e.kind]) *
+          (side.tech.includes(
+            ["Cultivo", "Hacha doble", "Minería de oro", "Cantería"][e.kind],
+          )
+            ? 0.7
+            : 1),
+      ) ===
     0
   ) {
     e.load++;

@@ -28,6 +28,10 @@ const files = import.meta.glob("/public/assets/audio/*/*.{mp3,wav}", {
   eager: true,
 }) as Record<string, string>;
 const tone: Record<string, number[]> = {
+  ready: [530, 795],
+  create: [311, 415],
+  denied: [150, 103],
+  dead: [123, 73],
   wood: [168],
   pick: [1100],
   bow: [860],
@@ -102,7 +106,7 @@ function effect(k: string, pan = 0) {
   if (file(k, vol, pan)) return;
   tone[k]?.forEach((f, i) =>
     note(
-      f,
+      f * (1 + (beat % 4) * 0.028),
       vol * 0.15,
       k === "age" || k === "alarm" ? 0.58 : 0.17,
       pan,
@@ -132,7 +136,9 @@ export function audio(w: World, x: number) {
     recording = file(battle ? "combat" : "ambient", v, 0);
   next = ctx.currentTime + (recording || (battle ? 0.27 : 0.43));
   if (recording) return;
-  const base = [146.83, 130.81, 110, 130.81][Math.floor(beat / 8) % 4];
+  const base =
+    (1 + w.sides[0].age * 0.035 + w.sides[0].civ * 0.08) *
+    [146.83, 130.81, 110, 130.81][Math.floor(beat / 8) % 4];
   note(
     base * [1, 1.5, 2, 2.25, 1.5, 2.4, 2, 1.5][beat % 8],
     v * 0.17,

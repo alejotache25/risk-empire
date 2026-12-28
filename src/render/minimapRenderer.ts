@@ -1,3 +1,4 @@
+import { colors } from "../data/civs";
 import { type World, visible } from "../sim/ecs";
 import { point } from "../sim/mapGen";
 import type { Camera } from "./Camera";
@@ -33,6 +34,12 @@ export function mini(
               "#ccba89";
     g.fillRect(p.x, p.y, 1.22, 1.22);
   });
+  if (w.mission) {
+    const p = point(w.mark);
+    g.strokeStyle = "#ffdf80";
+    g.lineWidth = 0.6;
+    g.strokeRect(p.x - 1, p.y - 1, 3, 3);
+  }
   for (const i of w.relics)
     if (w.fog[i]) {
       const p = point(i);
@@ -44,7 +51,7 @@ export function mini(
       visible(w, e) &&
       (!mode || e.building || (mode === 1) === (e.type === "Aldeano"))
     ) {
-      g.fillStyle = e.owner ? "#ff5441" : "#50dfff";
+      g.fillStyle = colors[e.owner];
       const a = e.building ? 2 : 1.2;
       g.fillRect(e.x, e.y, a, a);
     }

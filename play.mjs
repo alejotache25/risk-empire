@@ -16,7 +16,7 @@ try {
   });
   await p.goto(
     process.argv.includes("--offline")
-      ? pathToFileURL("dist/Imperios-de-Bruma.html").href
+      ? pathToFileURL("dist/Reinos-de-Ceniza.html").href
       : "http://127.0.0.1:5173/",
   );
   const click = (s) => p.getByText(s, { exact: true }).first().click();
@@ -38,7 +38,7 @@ try {
   await click("Menú");
   await click("Guardar y salir");
   const restored = await p.evaluate(
-    () => JSON.parse(localStorage.getItem("bruma-tactical-v2")).w,
+    () => JSON.parse(localStorage.getItem("aravon-tactical-v3")).w,
   );
   if (
     !restored.units.some((e) => !e.owner && e.type === "Casa" && e.progress < 1)

@@ -6,7 +6,11 @@ import { Settings2, Castle, FolderOpen } from "lucide-react";
 import { useState } from "react";
 import { Swords, BookOpen, ChevronRight, Crown, X, Shield } from "lucide-react";
 import { create, type Game } from "../../engine/risk";
-import { Landscape } from "./Landscape";
+import { Village } from "../../ui/Village";
+import { Editor, Chronicles } from "../../ui/Aravon";
+import { recordings } from "../../core/replay";
+import { defaults, maps } from "../../data/maps";
+import { Map, Play, Scroll, GraduationCap, Pencil } from "lucide-react";
 export const colors = [
   "#60b5ff",
   "#ff7967",
@@ -68,7 +72,9 @@ export function Menu({
   open,
   play,
   load,
+  watch,
 }: {
+  watch: (i: number) => void;
   play: (v: Settings) => void;
   load: () => void;
   saved?: Game;
@@ -81,7 +87,7 @@ export function Menu({
     [cap, K] = useState(80);
   return (
     <main className="menu">
-      <Landscape />
+      <Village />
       <div className="frame" />
       <section className="hero">
         <div className="orn">
@@ -90,11 +96,11 @@ export function Menu({
           <span />
         </div>
         <h1>
-          Imperios<small>de</small>Bruma
+          Reinos<small>de</small>Ceniza
         </h1>
-        <div className="tag">ESTRATEGIA &nbsp; • &nbsp; CONQUISTA</div>
+        <div className="tag">ARAVON &nbsp; ◆ &nbsp; AÑO 400</div>
         <div className="actions">
-          <button className="gold" onClick={() => set("story")}>
+          <button className="gold" onClick={() => set("chronicles")}>
             <Swords />
             Campaña
             <ChevronRight />
@@ -102,6 +108,26 @@ export function Menu({
           <button onClick={() => set("quick")}>
             <Castle />
             Escaramuza
+            <ChevronRight />
+          </button>
+          <button onClick={() => set("story")}>
+            <Map />
+            Conquista
+            <ChevronRight />
+          </button>
+          <button onClick={() => play({ ...defaults, mission: -1, biome: 0 })}>
+            <GraduationCap />
+            Tutorial
+            <ChevronRight />
+          </button>
+          <button onClick={() => set("editor")}>
+            <Pencil />
+            Editor de mapas
+            <ChevronRight />
+          </button>
+          <button onClick={() => set("replays")}>
+            <Play />
+            Repeticiones
             <ChevronRight />
           </button>
           <button onClick={() => set("load")}>
@@ -122,15 +148,39 @@ export function Menu({
         </div>
       </section>
       <footer>
-        <Shield size={15} /> IMPERIOS DE BRUMA <b>◆</b> EDICIÓN LOCAL
+        <Shield size={15} /> REINOS DE CENIZA <b>◆</b> EDICIÓN LOCAL
       </footer>
       {panel && (
         <div className="veil">
-          <article>
+          <article
+            className={
+              ["chronicles", "editor", "quick"].includes(panel)
+                ? "wide " + panel
+                : ""
+            }
+          >
             <button className="close" onClick={() => set("")}>
               <X />
             </button>
-            {panel === "story" ? (
+            {panel === "chronicles" ? (
+              <Chronicles play={play} />
+            ) : panel === "editor" ? (
+              <Editor play={play} />
+            ) : panel === "replays" ? (
+              <>
+                <h2>Repeticiones</h2>
+                <p>Las cinco últimas partidas tácticas terminadas.</p>
+                <div className="menuList">
+                  {recordings().map((r, i) => (
+                    <button key={i} onClick={() => watch(i)}>
+                      <Scroll />
+                      {maps[r.settings.biome]} · {Math.floor(r.end / 60)} s ·{" "}
+                      {["Victoria", "Derrota", "", "Retirada"][r.result]}
+                    </button>
+                  ))}
+                </div>
+              </>
+            ) : panel === "story" ? (
               <Story next={() => set("setup")} />
             ) : panel === "options" ? (
               <Options />
@@ -157,7 +207,7 @@ export function Menu({
               <Guide />
             ) : (
               <>
-                <h2>Campaña</h2>
+                <h2>Conquista</h2>
                 <label>
                   Victoria
                   <select

@@ -1,13 +1,12 @@
-export { ages } from "./ages";
+import { ages } from "./ages";
+export { ages };
 import { upgrades } from "./techs";
 export const tech: Record<
   string,
   { producer: string; age: number; cost: number[]; trainTime: number }
 > = Object.fromEntries(
   [
-    "Feudal",
-    "Castillos",
-    "Imperial",
+    ...ages.slice(1),
     "Forja",
     "Malla",
     "Carretilla",
@@ -20,7 +19,7 @@ export const tech: Record<
       producer: i < 3 || i === 5 || i === 7 ? "Ciudad" : "Herrería",
       age: [0, 1, 2, 1, 1, 1, 2, 2, 3][i],
       cost: [
-        [500],
+        [500, 500],
         [800, 0, 200],
         [1000, 0, 800],
         [100, 0, 50],
@@ -30,7 +29,7 @@ export const tech: Record<
         [150, 50],
         [300, 0, 250],
       ][i],
-      trainTime: i < 3 ? 16 : 10,
+      trainTime: i < 3 ? 60 : 10,
     },
   ]),
 );

@@ -54,7 +54,7 @@ export class Camera {
     };
   }
   pan(dx: number, dy: number) {
-    const z = this.zoom + (this.target - this.zoom) * 0.22;
+    const z = this.target;
     this.x += dx / this.zoom + this.anchor.x * (1 / this.zoom - 1 / z);
     this.y += dy / this.zoom + this.anchor.y * (1 / this.zoom - 1 / z);
     this.zoom = z;

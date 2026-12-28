@@ -20,8 +20,9 @@ import {
 import { type Battle, SaveManager } from "../core/SaveManager";
 import { Controller, keys } from "./controller";
 import { ai } from "../sim/aiRts";
-import { step, Clock } from "../sim/simulation";
-import { market } from "../sim/orders";
+import { turn, Clock } from "../sim/simulation";
+import { missing, price } from "../sim/production";
+import { objective } from "../sim/scenario";
 import { visible } from "../sim/ecs";
 import { render, art } from "../render/rtsRenderer";
 import { mini } from "../render/minimapRenderer";
@@ -35,7 +36,7 @@ import {
 import { ages } from "../data/ages";
 import { defs, resources } from "../data/unitBuildingDefs";
 import { upgrades } from "../data/techs";
-import { civs } from "../data/civs";
+import { colors, civs } from "../data/civs";
 import { catalog, pop } from "../sim/production";
 import { Options } from "./Options";
 import { Guide } from "../components/shared/Menu";
@@ -47,7 +48,7 @@ function portrait(k: string, color = "#236ecc", age = 0) {
     iconCache.set(id, art.sprite(k, color, age).toDataURL());
   return iconCache.get(id);
 }
-function info(k: string) {
+function info(k: string, w: Battle["w"]) {
   const d = defs[k],
     v = catalog[k],
     desc =
@@ -65,16 +66,14 @@ function info(k: string) {
   return (
     k +
     " · " +
-    v.cost
+    price(w, 0, k)
       .map((n, i) => (n ? n + " " + resources[i] : ""))
       .filter(Boolean)
       .join(" · ") +
     " · " +
     v.trainTime +
     " s · " +
-    (d
-      ? "Vida " + d.maxHp + " · Ataque " + d.attack
-      : (desc ?? "Avanzar de edad"))
+    (d ? d.role + " · Vulnerable a " + d.counter : (desc ?? "Avanzar de edad"))
   );
 }
 export function Arena({
@@ -97,6 +96,8 @@ export function Arena({
       m = map.current!,
       release = u.bind(el, m),
       clock = new Clock();
+    u.replay = !!battle.replay;
+    let feedback = w.feedbackId;
     let last = performance.now(),
       hud = 0,
       frame = 0,
@@ -114,16 +115,23 @@ export function Arena({
       c.weather = config.weather;
       if (!u.panel) u.pan(Math.min(0.05, dt));
       const alpha = clock.advance(dt, u.paused || u.panel ? 0 : u.speed, () => {
-        if (w.winner < 0) {
-          step(w);
-          if (w.tick % 30 === 0) ai(w);
+        if (w.winner < 0 && (!battle.replay || w.tick < battle.replay.end)) {
+          turn(w, ai);
         }
       });
+      if (battle.replay && w.tick >= battle.replay.end) {
+        finish(battle.replay.result);
+        return;
+      }
       if (w.winner >= 0) {
         finish(w.winner);
         return;
       }
-      if (now - lastSave > 60000) {
+      if (feedback !== w.feedbackId) {
+        feedback = w.feedbackId;
+        u.msg(w.feedback);
+      }
+      if (!battle.replay && now - lastSave > 60000) {
         SaveManager.write(battle);
         lastSave = now;
         u.msg("Partida guardada");
@@ -164,7 +172,7 @@ export function Arena({
   const list = u.list,
     e = list[0],
     s = w.sides[0],
-    color = civs[s.civ].color,
+    color = colors[0],
     population = pop(w, 0),
     inside = w.units.filter((a) => a.inside === e?.id);
   const panel = (k: string) => (u.panel = k);
@@ -232,6 +240,13 @@ export function Arena({
           <Menu /> Menú
         </button>
       </header>
+      <div className="mission">
+        {battle.replay ? "▶ Repetición · " : ""}
+        {objective(w)}
+        {w.mission === -1 && (
+          <button onClick={() => u.issue({ kind: "skip" })}>Saltar</button>
+        )}
+      </div>
       <canvas className="field" ref={canvas} />
       {(u.paused || u.mode || w.tick < u.until) && (
         <div className="notice">
@@ -286,12 +301,57 @@ export function Arena({
                 <span>Obra {Math.floor(e.progress * 100)}%</span>
               )}
               {e.load > 0 && resources[e.kind] + " " + e.load}
+              {!e.building && (
+                <div className="role">
+                  {e.role} · Contra: {e.counter}
+                  <br />
+                  {
+                    {
+                      IDLE: "Disponible",
+                      MOVE: "En marcha",
+                      GATHERING: "Recolectando",
+                      RETURNING_TO_DROPOFF: "Entregando",
+                      BUILDING: "Construyendo",
+                      REPAIRING: "Reparando",
+                      ATTACK: "Atacando",
+                      MOVING_TO_RESOURCE: "Hacia recurso",
+                      PATROL: "Patrulla",
+                      ADVANCE: "Avance",
+                      HUNT: "Caza",
+                      RELIC: "Reliquia",
+                      GARRISON: "Guarnición",
+                    }[e.order]
+                  }{" "}
+                  {e.planned.length ? " +" + e.planned.length : ""}
+                </div>
+              )}
+              {e.building && u.actions.length > 0 && (
+                <div className="slots">
+                  {Array.from({ length: 5 }, (_, i) => (
+                    <button
+                      key={i}
+                      disabled={!e.queue[i]}
+                      onClick={() => u.issue({ kind: "cancel", value: i }, [e])}
+                      title={
+                        e.queue[i]
+                          ? "Cancelar " +
+                            e.queue[i] +
+                            " · Reembolso " +
+                            (!i && e.timer ? "80%" : "100%")
+                          : "Hueco libre"
+                      }
+                    >
+                      {e.queue[i]?.slice(0, 3) ?? "·"}
+                    </button>
+                  ))}
+                </div>
+              )}
               {e.queue.length > 0 && (
                 <div>
                   {population[0] >= population[1] && defs[e.queue[0]]
                     ? "Necesitas casas · "
                     : ""}
-                  {e.queue.join(" · ")}{" "}
+                  {e.queue[0]}
                   <progress
                     value={e.timer}
                     max={catalog[e.queue[0]].trainTime * 60}
@@ -311,7 +371,7 @@ export function Arena({
             {u.actions.slice(page * 8, page * 8 + 8).map((k, i) => (
               <button
                 key={k}
-                title={info(k)}
+                title={info(k, w)}
                 disabled={e.progress < 1}
                 onClick={() => u.action(k)}
               >
@@ -322,6 +382,13 @@ export function Arena({
                   <BookOpen />
                 )}
                 {k}
+                <em>
+                  {missing(w, e, k).join(" + ") ||
+                    price(w, 0, k)
+                      .map((v, i) => (v ? v + ["G", "M", "Á", "P"][i] : ""))
+                      .filter(Boolean)
+                      .join(" ")}
+                </em>
               </button>
             ))}
             {e && !e.building && (
@@ -341,7 +408,7 @@ export function Arena({
                 <button
                   onClick={() => {
                     const n = (e.stance + 1) % 4;
-                    list.forEach((a) => (a.stance = n));
+                    u.issue({ kind: "stance", value: n });
                   }}
                 >
                   {
@@ -369,7 +436,7 @@ export function Arena({
               </button>
             )}
             {inside.length > 0 && (
-              <button onClick={() => inside.forEach((a) => (a.inside = 0))}>
+              <button onClick={() => u.issue({ kind: "release" }, inside)}>
                 Salir ({inside.length})
               </button>
             )}
@@ -380,15 +447,11 @@ export function Arena({
                   <button
                     key={r + String(b)}
                     onClick={() =>
-                      u.msg(
-                        market(w, 0, r, b)
-                          ? "Intercambio realizado"
-                          : "Recursos insuficientes",
-                      )
+                      u.issue({ kind: "market", value: r, target: +b })
                     }
                   >
                     {b ? "Comprar" : "Vender"} {resources[r]} ·{" "}
-                    {Math.round(w.prices[r] * (b ? 1.25 : 0.75))} oro
+                    {Math.round(w.prices[r] * (b ? 1.25 : 0.75))} ámbar
                   </button>
                 )),
               )}
@@ -420,7 +483,9 @@ export function Arena({
                   >
                     Reanudar
                   </button>
-                  <button onClick={save}>Guardar partida</button>
+                  {!battle.replay && (
+                    <button onClick={save}>Guardar partida</button>
+                  )}
                   <button onClick={() => panel("Opciones")}>Opciones</button>
                   <button onClick={() => panel("Ayuda")}>Cómo jugar</button>
                   {!battle.settings && (
@@ -428,14 +493,16 @@ export function Arena({
                       Resolver con dados
                     </button>
                   )}
-                  <button onClick={() => finish(3)}>Retirada</button>
+                  {!battle.replay && (
+                    <button onClick={() => finish(3)}>Retirada</button>
+                  )}
                   <button
                     onClick={() => {
-                      save();
+                      if (!battle.replay) save();
                       finish(4);
                     }}
                   >
-                    Guardar y salir
+                    {battle.replay ? "Salir de repetición" : "Guardar y salir"}
                   </button>
                 </div>
               </>
@@ -449,7 +516,7 @@ export function Arena({
                 <p>Se perderán {list.length} unidades o edificios.</p>
                 <button
                   onClick={() => {
-                    list.forEach((a) => (a.hp = 0));
+                    u.issue({ kind: "kill" });
                     panel("");
                   }}
                 >
@@ -470,16 +537,20 @@ export function Arena({
                       {Object.keys(catalog)
                         .filter(
                           (k) =>
+                            catalog[k].producer !== "Historia" &&
                             catalog[k].age === j &&
                             (!defs[k] ||
                               defs[k].producer !== "Castillo" ||
                               k === civs[s.civ].unit),
                         )
                         .map((k) => (
-                          <div key={k} title={info(k)}>
+                          <div key={k} title={info(k, w)}>
                             {s.tech.includes(k) ? "✓ " : ""}
                             {k}
-                            <small>{catalog[k].producer}</small>
+                            <small>
+                              {catalog[k].producer}{" "}
+                              {missing(w, e ?? w.units[0], k).join(" + ")}
+                            </small>
                           </div>
                         ))}
                     </section>

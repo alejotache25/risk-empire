@@ -17,7 +17,7 @@ try {
   const click = (s) => p.getByText(s, { exact: true }).first().click();
   await p.waitForSelector("h1");
   await p.screenshot({ path: "menu.png" });
-  await click("Campaña");
+  await click("Conquista");
   await click("Reunir el consejo");
   await click("Iniciar campaña");
   const state = () =>

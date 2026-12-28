@@ -5,7 +5,12 @@ export type Point = { x: number; y: number };
 export const point = (i: number) => ({ x: i % N, y: Math.floor(i / N) });
 export const index = (p: Point) => Math.round(p.y) * N + Math.round(p.x);
 export const dist = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.y - b.y);
-export type NodeData = { kind: number; amount: number; fish?: boolean };
+export type NodeData = {
+  kind: number;
+  amount: number;
+  fish?: boolean;
+  meat?: boolean;
+};
 export function generate(seed: number, biome: number, size = N) {
   const rand = rng(seed),
     terrain = new Uint8Array(N * N),
@@ -45,8 +50,7 @@ export function generate(seed: number, biome: number, size = N) {
           : false;
     if (water) {
       height[i] = height[j] = 0;
-      if (Math.abs(x - y) < 4 || (biome === 3 && Math.abs(y - home - 3) < 2))
-        ford[i] = ford[j] = 1;
+      if (Math.abs(x - y) < 4) ford[i] = ford[j] = 1;
       else {
         terrain[i] = terrain[j] = 1;
         continue;
@@ -88,6 +92,15 @@ export function generate(seed: number, biome: number, size = N) {
     nodes.delete(i);
     terrain[i] = 0;
   }
+  if (biome === 4)
+    for (const center of [1596, 1596 - 280, 1596 + 280])
+      for (const i of [center - 2, center + 2, center + 3]) node(i, 2);
+  if (biome === 5)
+    for (let i = 0; i < N * N; i++)
+      height[i] = Math.max(
+        height[i],
+        Math.round(5 - dist(point(i), point(1596)) * 0.52),
+      );
   for (let pass = 0; pass < 6; pass++)
     for (let i = 0; i < N * N; i++) {
       if (i % N === 0 || i % N === N - 1 || i < N || i >= N * (N - 1)) {

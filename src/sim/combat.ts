@@ -7,7 +7,7 @@ import {
   type Entity,
   type World,
 } from "./ecs";
-import { dist, index } from "./mapGen";
+import { dist, index, point } from "./mapGen";
 import { move } from "./steering";
 export function damage(
   a: Entity,
@@ -31,21 +31,26 @@ export function damage(
     );
   return Math.max(1, Math.round(raw * (1 + 0.25 * Math.sign(height))));
 }
-export function hit(w: World, e: Entity, d: number) {
+export function hit(w: World, e: Entity, d: number, source = 1 - e.owner) {
   if (e.hp <= 0) return;
   e.hp -= d;
   e.hit = w.tick;
-  if (e.hp <= 0) w.sides[1 - e.owner].kills++;
+  if (e.hp <= 0) w.sides[source].kills++;
   if (!e.owner && w.tick - w.alert > 240) {
     w.alert = w.tick;
     w.location = index(e);
     fx(w, e, "¡Ataque!", "alarm");
   }
-  fx(w, e, "−" + d, "hit");
+  fx(w, e, "", "hit");
 }
 export function fight(w: World, e: Entity) {
   let b = w.units.find(
-    (t) => t.id === e.target && t.hp > 0 && !t.inside && t.owner !== e.owner,
+    (t) =>
+      !(w.mission === 11 && e.owner && t.owner) &&
+      t.id === e.target &&
+      t.hp > 0 &&
+      !t.inside &&
+      t.owner !== e.owner,
   );
   if (b && !e.owner && !visible(w, b)) return order(e, "ADVANCE", e.goal);
   if (!b && e.order === "ATTACK") return order(e, "IDLE");
@@ -63,7 +68,7 @@ export function fight(w: World, e: Entity) {
     if (ally) {
       ally.hp = Math.min(ally.maxHp, ally.hp + 6);
       e.attackCooldown = 42;
-      fx(w, ally, "+6", "coin");
+      fx(w, ally, "", "coin");
       return;
     }
   }
@@ -78,8 +83,10 @@ export function fight(w: World, e: Entity) {
       if (
         !t.inside &&
         t.owner !== e.owner &&
+        !(w.mission === 11 && e.owner && t.owner) &&
         t.hp > 0 &&
-        (e.owner || visible(w, t)) &&
+        (e.owner ? w.sides[e.owner].explored[index(t)] === 2 : visible(w, t)) &&
+        (e.stance !== 1 || e.anchor < 0 || dist(point(e.anchor), t) <= 5) &&
         dist(e, t) <= r
       ) {
         b = t;
@@ -105,13 +112,18 @@ export function fight(w: World, e: Entity) {
     if (!b.building) {
       b.owner = e.owner;
       order(b, "IDLE");
-      e.attackCooldown = 1200;
+      e.attackCooldown = e.cooldown;
       fx(w, b, "Conversión", "age");
     }
     return order(e, "IDLE");
   }
-  const rock = ["Onagro", "Catapulta", "Lanzapiedras"].includes(e.type);
-  e.attackCooldown = rock ? 188 : e.range > 3 ? 87 : 60;
+  const rock = [
+    "Onagro",
+    "Catapulta",
+    "Lanzapiedras",
+    "Cañón de Ámbar",
+  ].includes(e.type);
+  e.attackCooldown = e.cooldown;
   const d = damage(
     e,
     b,
@@ -120,7 +132,17 @@ export function fight(w: World, e: Entity) {
     w.height[index(e)] - w.height[index(b)],
   );
   if (e.range > 3) {
-    for (let j = 0; j < (e.type === "Castillo" ? 3 : 1); j++)
+    for (
+      let j = 0;
+      j <
+      (e.type === "Castillo"
+        ? 3
+        : 1 +
+          (e.building
+            ? Math.ceil(w.units.filter((a) => a.inside === e.id).length / 3)
+            : 0));
+      j++
+    )
       projectile(w, {
         x: e.x + j * 0.28,
         y: e.y,
@@ -134,5 +156,5 @@ export function fight(w: World, e: Entity) {
         splash: rock && e.type !== "Lanzapiedras",
       });
     fx(w, e, "", "bow");
-  } else hit(w, b, d);
+  } else hit(w, b, d, e.owner);
 }

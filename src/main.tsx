@@ -7,9 +7,12 @@ import { type Game } from "./engine/risk";
 import { strategic } from "./engine/aiStrategic";
 import { enter, leave, skirmish } from "./engine/bridge";
 import { SaveManager, type Battle } from "./core/SaveManager";
+import { archive, replay, recordings } from "./core/replay";
+import { completed, campaign } from "./ui/Aravon";
 import { Results } from "./ui/Screens";
 import "./style.css";
 import "./ui/empire.css";
+import "./ui/aravon.css";
 const key = "bruma-campaign-v1";
 function App() {
   const [saved, store] = useState<Game | undefined>(() =>
@@ -44,6 +47,12 @@ function App() {
   if (battle) {
     const { w, settings, a, b, k, game } = battle;
     function next(r: number) {
+      if (battle?.replay) {
+        B(undefined);
+        R(-1);
+        set(undefined);
+        return;
+      }
       if (game) {
         leave(game, w, a, b, k, r);
         save(game);
@@ -56,11 +65,24 @@ function App() {
       return (
         <Results
           w={w}
+          nextChapter={
+            result === 0 &&
+            settings &&
+            settings.mission > 0 &&
+            settings.mission < 12 &&
+            !battle.replay
+              ? (ally = 0) => {
+                  const v = campaign(settings.mission + 1, ally);
+                  launch({ w: skirmish(v), settings: v, a: -1, b: -1, k: 1 });
+                }
+              : undefined
+          }
           result={result}
           next={() => next(result)}
           retry={() =>
             launch({
               ...battle,
+              replay: undefined,
               w: settings ? skirmish(settings) : enter(game!, b, k),
             })
           }
@@ -74,7 +96,19 @@ function App() {
             B(undefined);
             set(undefined);
           } else if (r === 2) next(r);
-          else R(r);
+          else {
+            if (settings && !battle.replay) {
+              archive(battle, r);
+              if (r === 0 && settings.mission > 0)
+                localStorage.setItem(
+                  "aravon-progress",
+                  JSON.stringify([
+                    ...new Set([...completed(), settings.mission]),
+                  ]),
+                );
+            }
+            R(r);
+          }
         }}
       />
     );
@@ -83,6 +117,7 @@ function App() {
     return (
       <Menu
         saved={saved}
+        watch={(i) => B(replay(recordings()[i]))}
         open={save}
         play={(settings) =>
           launch({ w: skirmish(settings), settings, a: -1, b: -1, k: 5 })

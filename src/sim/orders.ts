@@ -42,7 +42,11 @@ export function group(
 export function tasks(w: World, e: Entity) {
   if (e.order === "GARRISON") {
     const b = w.units.find((u) => u.id === e.target);
-    if (!b || w.units.filter((u) => u.inside === b.id).length >= 15)
+    if (
+      !b ||
+      w.units.filter((u) => u.inside === b.id).length >=
+        (b.type === "Torre" ? 5 : 15)
+    )
       return order(e, "IDLE");
     if (reach(e, b) > 1.5) return move(w, e, index(b));
     e.inside = b.id;
@@ -75,7 +79,11 @@ export function tasks(w: World, e: Entity) {
     if (a.hp <= 0) {
       w.animals.splice(w.animals.indexOf(a), 1);
       const i = index(a);
-      w.nodes.set(i, { kind: 0, amount: a.type === "Jabalí" ? 300 : 120 });
+      w.nodes.set(i, {
+        kind: 0,
+        meat: true,
+        amount: a.type === "Jabalí" ? 300 : 120,
+      });
       order(e, "MOVING_TO_RESOURCE", i);
     }
   }
@@ -90,7 +98,7 @@ export function nature(w: World) {
     if (chase && dist(a, chase) < 1.2 && w.tick % 60 === 0) {
       chase.hp -= 5;
       chase.hit = w.tick;
-      fx(w, chase, "−5", "hit");
+      fx(w, chase, "", "hit");
     }
     const angle =
       b && (chase || a.type === "Ciervo")

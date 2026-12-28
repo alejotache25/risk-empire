@@ -1,3 +1,4 @@
+import { Factions } from "./Aravon";
 import { useState } from "react";
 import { civs } from "../data/civs";
 import { defaults, maps, type Settings } from "../data/maps";
@@ -53,46 +54,79 @@ export function Setup({ play }: { play: (v: Settings) => void }) {
   return (
     <>
       <h2>Escaramuza</h2>
-      {(
-        [
-          ["biome", "Terreno", maps],
-          ["size", "Tamaño", ["40 × 40", "48 × 48", "56 × 56"]],
-          ["civ", "Civilización", civs.map((c) => c.name)],
-          ["difficulty", "Rival", ["Fácil", "Normal", "Difícil"]],
-          ["stock", "Reservas", ["Escasas", "Normales", "Abundantes"]],
-          ["speed", "Velocidad", ["1×", "1.5×", "2×"]],
-        ] as [keyof Settings, string, string[]][]
-      ).map(([k, title, a]) => (
-        <label key={k}>
-          {title}
-          <select
-            value={v[k]}
-            onChange={(e) => set({ ...v, [k]: +e.target.value })}
-          >
-            {a.map((n, j) => (
-              <option
-                key={n}
-                value={
-                  k === "size" ? 40 + j * 8 : k === "speed" ? 1 + j * 0.5 : j
-                }
-              >
-                {n}
-              </option>
-            ))}
-          </select>
+      <Factions v={v} set={set} />
+      <div className="settings">
+        {(
+          [
+            ["biome", "Terreno", maps],
+            [
+              "ffa",
+              "Participantes",
+              [
+                "Duelo",
+                "3 · Todos contra todos",
+                "4 · Todos contra todos",
+                "5 · Todos contra todos",
+                "6 · Todos contra todos",
+              ],
+            ],
+            [
+              "objective",
+              "Victoria",
+              ["Conquista", "Faro · 5 min", "Reliquias · 2 min"],
+            ],
+            ["startAge", "Era inicial", ages],
+            ["limit", "Población", ["50", "75", "100"]],
+            ["size", "Tamaño", ["40 × 40", "48 × 48", "56 × 56"]],
+
+            [
+              "difficulty",
+              "Rival",
+              [
+                "Fácil",
+                "Normal",
+                "Duro · +15% recolección",
+                "Leyenda · +15% vida y recursos",
+              ],
+            ],
+            ["stock", "Reservas", ["Escasas", "Normales", "Abundantes"]],
+            ["speed", "Velocidad", ["1×", "1.5×", "2×"]],
+          ] as [Exclude<keyof Settings, "edits">, string, string[]][]
+        ).map(([k, title, a]) => (
+          <label key={k}>
+            {title}
+            <select
+              value={v[k]}
+              onChange={(e) => set({ ...v, [k]: +e.target.value })}
+            >
+              {a.map((n, j) => (
+                <option
+                  key={n}
+                  value={
+                    k === "limit"
+                      ? 50 + 25 * j
+                      : k === "size"
+                        ? 40 + j * 8
+                        : k === "speed"
+                          ? 1 + j * 0.5
+                          : j
+                  }
+                >
+                  {n}
+                </option>
+              ))}
+            </select>
+          </label>
+        ))}
+        <label>
+          Semilla
+          <input
+            type="number"
+            value={v.seed}
+            onChange={(e) => set({ ...v, seed: +e.target.value | 0 })}
+          />
         </label>
-      ))}
-      <label>
-        Semilla
-        <input
-          type="number"
-          value={v.seed}
-          onChange={(e) => set({ ...v, seed: +e.target.value | 0 })}
-        />
-      </label>
-      <p>
-        {civs[v.civ].bonus} · {civs[v.civ].unit}
-      </p>
+      </div>
       <button className="gold w-full" onClick={() => play(v)}>
         Iniciar escaramuza
       </button>
@@ -104,7 +138,9 @@ export function Results({
   result,
   retry,
   next,
+  nextChapter,
 }: {
+  nextChapter?: (ally?: number) => void;
   w: World;
   result: number;
   retry: () => void;
@@ -115,6 +151,12 @@ export function Results({
     <div className="veil">
       <article className="results">
         <h2>{["Victoria", "Derrota", "Dados", "Retirada"][result]}</h2>
+        <p>
+          {w.reason ||
+            (result === 1
+              ? "Protege a los aldeanos y usa el terreno elevado."
+              : "")}
+        </p>
         <p>
           {Math.floor(w.tick / 3600)} min {Math.floor(w.tick / 60) % 60} s ·{" "}
           {w.sides[0].relics
@@ -139,14 +181,25 @@ export function Results({
             <h3>{civs[s.civ].name}</h3>
             {
               [
-                s.kills +
+                Object.entries(s.losses)
+                  .map(([k, n]) => k + " −" + n)
+                  .join(" · ") +
+                  " | " +
+                  s.kills +
                   " bajas causadas · " +
                   w.units.filter(
                     (e) => e.owner === p && !e.building && e.type !== "Aldeano",
                   ).length +
                   " combatientes vivos",
-                s.collected.join(" / ") + " · comida, madera, oro y piedra",
-                ages[s.age] + " · " + s.tech.join(", "),
+                s.collected
+                  .map((v) => Math.round((v * 3600) / Math.max(w.tick, 1)))
+                  .join(" / ") +
+                  " por minuto · grano, madera, ámbar y piedra rúnica",
+                s.ageTimes
+                  .map((t, i) => ages[i] + " " + Math.floor(t / 3600) + " min")
+                  .join(" · ") +
+                  " · " +
+                  s.tech.join(", "),
                 s.trained +
                   " entrenados · Población " +
                   pop(w, p).join("/") +
@@ -160,11 +213,11 @@ export function Results({
         ))}
         {i === 4 && (
           <svg viewBox="0 0 500 110">
-            {[0, 1].map((p) => (
+            {w.sides.map((_, p) => (
               <polyline
                 key={p}
                 points={[
-                  [8, 8],
+                  w.sides.map(() => 4),
                   ...w.history,
                   w.sides.map((_, j) => pop(w, j)[0]),
                 ]
@@ -181,6 +234,19 @@ export function Results({
           </svg>
         )}
         <nav>
+          {nextChapter &&
+            (w.mission === 4 || w.mission === 11 ? (
+              (w.mission === 4
+                ? ["Aliarse con Solmira", "Aliarse con los Brumosos"]
+                : ["Encender el Faro", "Apagar el Faro"]
+              ).map((label, i) => (
+                <button key={label} onClick={() => nextChapter(i)}>
+                  {label}
+                </button>
+              ))
+            ) : (
+              <button onClick={() => nextChapter()}>Siguiente misión</button>
+            ))}
           <button onClick={retry}>Reintentar</button>
           <button className="gold" onClick={next}>
             Continuar

@@ -1,5 +1,6 @@
 export const sizes: Record<string, number> = {
   Ciudad: 4,
+  "Faro eterno": 4,
   Casa: 2,
   Cuartel: 3,
   Granja: 3,
